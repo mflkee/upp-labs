@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>UPP: polling vs WebSocket</title></head>
+<body>
+<h1>Парсер вакансий: polling vs WebSocket</h1>
+<button id="poll">REST polling</button>
+<button id="ws">WebSocket</button>
+<pre id="log"></pre>
+<script>
+const log = (s) => document.getElementById('log').textContent += s + '\n';
+const id = 'demo-' + Date.now();
+
+document.getElementById('poll').onclick = async () => {
+  const started = performance.now();
+  let requests = 0;
+  while (true) {
+    requests++;
+    const r = await fetch(`/parse/${id}/status`);
+    const data = await r.json();
+    if (data.status === 'DONE') {
+      log(`polling: ${requests} requests, ${Math.round(performance.now() - started)} ms`);
+      break;
+    }
+    await new Promise(res => setTimeout(res, 500));
+  }
+};
+
+document.getElementById('ws').onclick = () => {
+  const started = performance.now();
+  const ws = new WebSocket(`ws://${location.host}/ws/parse`);
+  ws.onopen = () => ws.send(id);
+  ws.onmessage = (event) => {
+    log(`websocket: ${Math.round(performance.now() - started)} ms, ${event.data.length} bytes`);
+    ws.close();
+  };
+};
+</script>
+</body>
+</html>
